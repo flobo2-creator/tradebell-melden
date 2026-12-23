@@ -49,22 +49,23 @@
   <form id="form" class="versteckt" autocomplete="on">
     <div class="karte">
       <div class="feld">
-        <label>Wo genau?</label>
+        <label>Wo ist der Mangel?</label>
         <div class="chips" id="orte"></div>
         <input id="ort" maxlength="200" placeholder="z. B. 2. OG links, Keller Gang B">
+        <p class="klein versteckt" id="wohnungHinweis" style="margin:8px 2px 0">Bitte Etage und Lage der Wohnung angeben (z. B. „3. OG rechts“). Für einen Termin in der Wohnung brauchen wir unten Ihren Namen und Ihre Telefonnummer.</p>
       </div>
       <div class="feld">
         <label for="text">Was ist kaputt oder verschmutzt?</label>
-        <textarea id="text" maxlength="2000" required placeholder="z. B. Licht im Treppenhaus geht nicht, Haustür schließt nicht richtig"></textarea>
+        <textarea id="text" maxlength="2000" required placeholder="z. B. Heizung wird nicht warm, Wasserhahn tropft, Licht im Treppenhaus geht nicht"></textarea>
       </div>
     </div>
     <div class="karte">
       <div class="feld">
-        <label for="name">Ihr Name <span class="klein">(freiwillig)</span></label>
-        <input id="name" maxlength="120" autocomplete="name" placeholder="z. B. Meier, 2. OG">
+        <label for="name">Ihr Name <span class="klein" id="nameFrei">(freiwillig)</span></label>
+        <input id="name" maxlength="120" autocomplete="name" placeholder="Name wie am Klingelschild">
       </div>
       <div class="feld">
-        <label for="kontakt">Telefon oder E-Mail für Rückfragen <span class="klein">(freiwillig)</span></label>
+        <label for="kontakt">Telefon oder E-Mail für Rückfragen <span class="klein" id="kontaktFrei">(freiwillig)</span></label>
         <input id="kontakt" maxlength="120" autocomplete="tel" placeholder="z. B. 0171 1234567">
       </div>
     </div>
@@ -93,7 +94,18 @@
   // Die Datenbank erlaubt damit nur die zwei Funktionen mangel_objekt und mangel_melden.
   const URL_ = 'https://zsixiprlcwkdebvahqvt.supabase.co';
   const KEY = 'sb_publishable_NCVb74uG804WsYTK7yq6gg_C1uwRbvn';
-  const ORTE = ['Treppenhaus', 'Hauseingang', 'Keller', 'Aufzug', 'Außenbereich', 'Müllplatz', 'Tiefgarage'];
+  const WOHNUNG = 'In meiner Wohnung';
+  const ORTE = [WOHNUNG, 'Treppenhaus', 'Hauseingang', 'Keller', 'Aufzug', 'Außenbereich', 'Müllplatz', 'Tiefgarage'];
+  let gewaehlt = '';
+
+  // Bei "In meiner Wohnung" sind Name und Telefon Pflicht (Termin vor Ort)
+  function wohnungModus() {
+    const an = gewaehlt === WOHNUNG;
+    $('wohnungHinweis').classList.toggle('versteckt', !an);
+    $('nameFrei').textContent = an ? '(für den Termin)' : '(freiwillig)';
+    $('kontaktFrei').textContent = an ? '(für den Termin)' : '(freiwillig)';
+    $('ort').placeholder = an ? 'Wohnung, z. B. 3. OG rechts' : 'z. B. 2. OG links, Keller Gang B';
+  }
 
   const code = new URLSearchParams(location.search).get('c') || '';
   const $ = (id) => document.getElementById(id);
@@ -120,8 +132,11 @@
       document.querySelectorAll('.chip').forEach((x) => x.classList.remove('an'));
       if (an) b.classList.add('an');
       const ort = $('ort');
-      if (an && !ort.value.trim()) ort.value = o;
-      else if (!an && ort.value === o) ort.value = '';
+      if (ORTE.includes(ort.value)) ort.value = '';
+      gewaehlt = an ? o : '';
+      if (an && o !== WOHNUNG && !ort.value.trim()) ort.value = o;
+      wohnungModus();
+      if (an && o === WOHNUNG) ort.focus();
     };
     $('orte').appendChild(b);
   });
@@ -151,15 +166,22 @@
     ev.preventDefault();
     const text = $('text').value.trim();
     $('fehler').classList.add('versteckt');
-    if (text.length < 3) {
-      $('fehler').textContent = 'Bitte kurz beschreiben, was kaputt ist.';
+    const fehler = (m) => {
+      $('fehler').textContent = m;
       $('fehler').classList.remove('versteckt');
-      return;
+    };
+    if (text.length < 3) return fehler('Bitte kurz beschreiben, was kaputt ist.');
+    if (gewaehlt === WOHNUNG) {
+      if (!$('ort').value.trim()) return fehler('Bitte angeben, welche Wohnung (z. B. 3. OG rechts).');
+      if (!$('name').value.trim()) return fehler('Bitte Ihren Namen angeben, damit wir wissen, wo wir klingeln.');
+      if ($('kontakt').value.trim().length < 5) return fehler('Bitte Telefon oder E-Mail angeben, damit wir einen Termin vereinbaren können.');
     }
+    // "In meiner Wohnung" mitschicken, damit der Betrieb es sofort sieht
+    const ort = gewaehlt === WOHNUNG ? 'Wohnung ' + $('ort').value.trim() : $('ort').value;
     $('senden').disabled = true;
     $('senden').textContent = 'Wird gesendet …';
     try {
-      await rpc('mangel_melden', { code, beschreibung: text, ort: $('ort').value, melder: $('name').value, kontakt: $('kontakt').value });
+      await rpc('mangel_melden', { code, beschreibung: text, ort, melder: $('name').value, kontakt: $('kontakt').value });
       $('form').classList.add('versteckt');
       $('fertig').classList.remove('versteckt');
       window.scrollTo(0, 0);
@@ -175,6 +197,8 @@
     ev.preventDefault();
     $('text').value = '';
     $('ort').value = '';
+    gewaehlt = '';
+    wohnungModus();
     document.querySelectorAll('.chip').forEach((x) => x.classList.remove('an'));
     $('fertig').classList.add('versteckt');
     $('form').classList.remove('versteckt');
