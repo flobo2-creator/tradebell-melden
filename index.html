@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mangel melden</title>
+<style>
+  :root { --acc: #C2410C; --acc-soft: #FFEDD5; --ink: #1C1917; --muted: #78716C; --line: #E7E5E4; --bg: #F5F5F4; --card: #FFFFFF; --red: #B91C1C; --green: #15803D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #1C1F23; color: #fff; padding: 22px 20px 26px; }
+  header .marke { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .5px; font-size: 15px; }
+  header .marke span { color: #F97316; }
+  header h1 { margin: 16px 0 4px; font-size: 26px; }
+  header p { margin: 0; color: #C9CDD2; font-size: 15px; }
+  main { max-width: 560px; margin: -14px auto 40px; padding: 0 16px; }
+  .karte { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  label { display: block; font-weight: 600; font-size: 15px; margin: 0 0 8px; }
+  .klein { font-weight: 400; color: var(--muted); font-size: 13px; }
+  textarea, input { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+  textarea { min-height: 110px; resize: vertical; }
+  textarea:focus, input:focus { outline: 2px solid var(--acc); border-color: transparent; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 9px 14px; font-size: 15px; cursor: pointer; color: var(--ink); }
+  .chip.an { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .feld + .feld { margin-top: 16px; }
+  button.senden { width: 100%; background: var(--acc); color: #fff; border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 700; cursor: pointer; }
+  button.senden:disabled { opacity: .6; }
+  .fehler { color: var(--red); font-size: 14px; margin: 10px 2px 0; }
+  .hinweis { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 14px 2px 0; }
+  .ok { text-align: center; padding: 34px 18px; }
+  .ok .haken { width: 64px; height: 64px; border-radius: 32px; background: #DCFCE7; color: var(--green); display: inline-flex; align-items: center; justify-content: center; font-size: 34px; margin-bottom: 12px; }
+  .versteckt { display: none; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="marke">
+    <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#C2410C"/><path d="M30 20h14v46h30v14H30z" fill="#fff"/></svg>
+    <div>TRADE<span>BELL</span></div>
+  </div>
+  <h1>Mangel melden</h1>
+  <p id="objekt">Wird geladen …</p>
+</header>
+
+<main>
+  <form id="form" class="versteckt" autocomplete="on">
+    <div class="karte">
+      <div class="feld">
+        <label>Wo genau?</label>
+        <div class="chips" id="orte"></div>
+        <input id="ort" maxlength="200" placeholder="z. B. 2. OG links, Keller Gang B">
+      </div>
+      <div class="feld">
+        <label for="text">Was ist kaputt oder verschmutzt?</label>
+        <textarea id="text" maxlength="2000" required placeholder="z. B. Licht im Treppenhaus geht nicht, Haustür schließt nicht richtig"></textarea>
+      </div>
+    </div>
+    <div class="karte">
+      <div class="feld">
+        <label for="name">Ihr Name <span class="klein">(freiwillig)</span></label>
+        <input id="name" maxlength="120" autocomplete="name" placeholder="z. B. Meier, 2. OG">
+      </div>
+      <div class="feld">
+        <label for="kontakt">Telefon oder E-Mail für Rückfragen <span class="klein">(freiwillig)</span></label>
+        <input id="kontakt" maxlength="120" autocomplete="tel" placeholder="z. B. 0171 1234567">
+      </div>
+    </div>
+    <button class="senden" id="senden" type="submit">Mangel melden</button>
+    <p class="fehler versteckt" id="fehler"></p>
+    <p class="hinweis" id="datenschutz">Ihre Angaben gehen nur an den zuständigen Betrieb und die Hausverwaltung, damit der Mangel behoben werden kann. Bei Gefahr (Gasgeruch, Feuer, Wasserrohrbruch) bitte sofort den Notruf 112 oder die Notfallnummer im Aushang anrufen.</p>
+  </form>
+
+  <div id="fertig" class="karte ok versteckt">
+    <div class="haken">✓</div>
+    <h2 style="margin:0 0 6px">Danke, ist angekommen!</h2>
+    <p style="margin:0;color:var(--muted)">Der Betrieb wurde benachrichtigt und kümmert sich darum.</p>
+    <p style="margin:18px 0 0"><a href="#" id="nochmal" style="color:var(--acc);font-weight:600">Weiteren Mangel melden</a></p>
+  </div>
+
+  <div id="unbekannt" class="karte versteckt">
+    <strong>Dieser QR-Code ist nicht (mehr) gültig.</strong>
+    <p class="klein" style="margin:6px 0 0">Bitte wenden Sie sich direkt an Ihre Hausverwaltung.</p>
+  </div>
+
+  <footer>Mit Tradebell gemeldet</footer>
+</main>
+
+<script>
+  // Öffentlicher Supabase-Schlüssel (publishable) – darf in Webseiten stehen.
+  // Die Datenbank erlaubt damit nur die zwei Funktionen mangel_objekt und mangel_melden.
+  const URL_ = 'https://zsixiprlcwkdebvahqvt.supabase.co';
+  const KEY = 'sb_publishable_NCVb74uG804WsYTK7yq6gg_C1uwRbvn';
+  const ORTE = ['Treppenhaus', 'Hauseingang', 'Keller', 'Aufzug', 'Außenbereich', 'Müllplatz', 'Tiefgarage'];
+
+  const code = new URLSearchParams(location.search).get('c') || '';
+  const $ = (id) => document.getElementById(id);
+
+  async function rpc(name, body) {
+    const r = await fetch(URL_ + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: KEY },
+      body: JSON.stringify(body),
+    });
+    const daten = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((daten && daten.message) || 'Verbindung fehlgeschlagen');
+    return daten;
+  }
+
+  // Orts-Chips
+  ORTE.forEach((o) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = o;
+    b.onclick = () => {
+      const an = !b.classList.contains('an');
+      document.querySelectorAll('.chip').forEach((x) => x.classList.remove('an'));
+      if (an) b.classList.add('an');
+      const ort = $('ort');
+      if (an && !ort.value.trim()) ort.value = o;
+      else if (!an && ort.value === o) ort.value = '';
+    };
+    $('orte').appendChild(b);
+  });
+
+  async function start() {
+    if (!code) {
+      $('objekt').textContent = 'Kein Objekt angegeben';
+      $('unbekannt').classList.remove('versteckt');
+      return;
+    }
+    try {
+      const o = await rpc('mangel_objekt', { code });
+      if (!o) {
+        $('objekt').textContent = 'Unbekanntes Objekt';
+        $('unbekannt').classList.remove('versteckt');
+        return;
+      }
+      $('objekt').textContent = o.adresse;
+      $('datenschutz').textContent = 'Ihre Angaben gehen nur an ' + o.firma + ' und die zuständige Hausverwaltung, damit der Mangel behoben werden kann. Bei Gefahr (Gasgeruch, Feuer, Wasserrohrbruch) bitte sofort den Notruf 112 oder die Notfallnummer im Aushang anrufen.';
+      $('form').classList.remove('versteckt');
+    } catch (e) {
+      $('objekt').textContent = 'Gerade nicht erreichbar – bitte später erneut versuchen.';
+    }
+  }
+
+  $('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const text = $('text').value.trim();
+    $('fehler').classList.add('versteckt');
+    if (text.length < 3) {
+      $('fehler').textContent = 'Bitte kurz beschreiben, was kaputt ist.';
+      $('fehler').classList.remove('versteckt');
+      return;
+    }
+    $('senden').disabled = true;
+    $('senden').textContent = 'Wird gesendet …';
+    try {
+      await rpc('mangel_melden', { code, beschreibung: text, ort: $('ort').value, melder: $('name').value, kontakt: $('kontakt').value });
+      $('form').classList.add('versteckt');
+      $('fertig').classList.remove('versteckt');
+      window.scrollTo(0, 0);
+    } catch (e) {
+      $('fehler').textContent = e.message || 'Senden fehlgeschlagen';
+      $('fehler').classList.remove('versteckt');
+    }
+    $('senden').disabled = false;
+    $('senden').textContent = 'Mangel melden';
+  });
+
+  $('nochmal').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    $('text').value = '';
+    $('ort').value = '';
+    document.querySelectorAll('.chip').forEach((x) => x.classList.remove('an'));
+    $('fertig').classList.add('versteckt');
+    $('form').classList.remove('versteckt');
+  });
+
+  start();
+</script>
+</body>
+</html>
