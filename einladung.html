@@ -37,46 +37,64 @@
 </header>
 
 <main>
+  <div class="karte">
+    <a class="knopf" id="oeffnen" href="#">In Tradebell öffnen</a>
+    <p class="klein" style="margin:10px 2px 0;text-align:center" id="oeffnenHinweis">Tradebell schon installiert? Dann einfach antippen – der Code wird automatisch eingetragen.</p>
+  </div>
+
+  <div class="karte">
+    <h2 id="ladenTitel">Noch nicht installiert?</h2>
+    <a class="knopf zweit" id="ios" href="https://testflight.apple.com/join/NcW9Qb4d">App fürs iPhone laden (TestFlight)</a>
+    <a class="knopf zweit" id="android" href="#">App für Android laden</a>
+    <p class="klein" id="androidFehlt" style="margin:10px 2px 0">Android: Den Download-Link bekommst du von deinem Chef.</p>
+    <p class="klein" id="iosHinweis" style="margin:10px 2px 0">Erst „TestFlight“ aus dem App Store installieren, dann oben antippen und „Annehmen“ und „Installieren“ wählen. Danach hier zurückkommen und auf „In Tradebell öffnen“ tippen.</p>
+    <p class="klein" id="androidHinweis" style="margin:10px 2px 0">Nach dem Herunterladen die Datei öffnen und „Installieren“ tippen. Danach hier zurückkommen und auf „In Tradebell öffnen“ tippen.</p>
+  </div>
+
   <div class="karte code" id="codeKarte">
-    <div class="klein">Dein Einladungscode</div>
+    <div class="klein">Falls es nicht automatisch klappt: dein Einladungscode</div>
     <div class="wert" id="code">–</div>
     <button class="knopf zweit" id="kopieren" type="button">Code kopieren</button>
-  </div>
-
-  <div class="karte">
-    <h2>1. App laden</h2>
-    <a class="knopf" id="ios" href="https://testflight.apple.com/join/NcW9Qb4d">iPhone: über TestFlight laden</a>
-    <a class="knopf zweit versteckt" id="android" href="#">Android: App herunterladen</a>
-    <p class="klein" id="androidHinweis" style="margin:10px 2px 0">Android: Den Download-Link bekommst du von deinem Chef.</p>
-    <p class="klein" style="margin:10px 2px 0">iPhone: Erst TestFlight aus dem App Store installieren, dann im Link oben auf „Annehmen“ und „Installieren“ tippen. In TestFlight wird kein Code eingegeben.</p>
-  </div>
-
-  <div class="karte">
-    <h2>2. Anmelden</h2>
-    <ol>
-      <li>Tradebell öffnen und ein Konto erstellen</li>
-      <li>„Ich habe einen Code“ wählen</li>
-      <li>Den Code von oben eingeben</li>
-    </ol>
   </div>
 </main>
 
 <script>
-  // Android-Link hier eintragen, sobald es einen festen gibt (sonst bleibt der Hinweis stehen)
+  // Android-Link (z. B. Expo-Build-Seite) hier eintragen. Leer = Hinweis "beim Chef anfragen".
   var ANDROID_LINK = '';
 
   var p = new URLSearchParams(location.search);
   var code = (p.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
   var firma = (p.get('firma') || '').slice(0, 80);
+  var ua = navigator.userAgent || '';
+  var istIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var istAndroid = /Android/i.test(ua);
+
+  function weg(id) { document.getElementById(id).classList.add('versteckt'); }
+
   if (code) document.getElementById('code').textContent = code;
-  else document.getElementById('codeKarte').classList.add('versteckt');
+  else { weg('codeKarte'); }
   if (firma) document.getElementById('firma').textContent = 'Tritt ' + firma + ' bei Tradebell bei.';
-  if (ANDROID_LINK) {
-    var a = document.getElementById('android');
-    a.href = ANDROID_LINK;
-    a.classList.remove('versteckt');
-    document.getElementById('androidHinweis').classList.add('versteckt');
+
+  // Direkt in die App: Code wird übergeben und eingetragen
+  document.getElementById('oeffnen').href = 'crewlink://einladung' + (code ? '?code=' + encodeURIComponent(code) : '');
+
+  // Nur das zeigen, was zum Handy passt, das den Link geöffnet hat
+  if (istIos) {
+    weg('android'); weg('androidFehlt'); weg('androidHinweis');
+  } else if (istAndroid) {
+    weg('ios'); weg('iosHinweis');
+  } else {
+    // Computer: App öffnen geht hier nicht
+    weg('oeffnen'); document.getElementById('oeffnenHinweis').textContent = 'Bitte diesen Link auf dem Handy öffnen.';
+    weg('iosHinweis'); weg('androidHinweis');
   }
+  if (ANDROID_LINK) {
+    document.getElementById('android').href = ANDROID_LINK;
+    weg('androidFehlt');
+  } else {
+    weg('android'); weg('androidHinweis');
+  }
+
   document.getElementById('kopieren').addEventListener('click', function () {
     var b = this;
     function fertig() { b.textContent = 'Kopiert ✓'; setTimeout(function () { b.textContent = 'Code kopieren'; }, 1800); }
