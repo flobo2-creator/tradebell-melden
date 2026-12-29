@@ -73,7 +73,10 @@
 
   if (code) document.getElementById('code').textContent = code;
   else { weg('codeKarte'); }
-  if (firma) document.getElementById('firma').textContent = 'Tritt ' + firma + ' bei Tradebell bei.';
+  var als = p.get('als');
+  var rolleText = als === 'mitarbeiter' ? ' als Mitarbeiter' : als === 'auftraggeber' ? ' als Auftraggeber' : '';
+  if (firma) document.getElementById('firma').textContent = 'Tritt ' + firma + rolleText + ' bei Tradebell bei.';
+  else if (rolleText) document.getElementById('firma').textContent = 'Du bist' + rolleText + ' eingeladen.';
 
   // Direkt in die App: Code wird übergeben und eingetragen
   document.getElementById('oeffnen').href = 'crewlink://einladung' + (code ? '?code=' + encodeURIComponent(code) : '');
